@@ -184,4 +184,5 @@ Sächsische Akademie der Wissenschaften / InfAI.
 Морфология — [pymorphy3](https://github.com/no-plans/pymorphy3) (MIT) + словарь
 `pymorphy3-dicts-ru`.
 
-Код — как есть; данных сторонних правообладателей это не касается.
+Код — [MIT](LICENSE). Данные (`data/`) лицензируются условиями своих
+источников, указанными выше, и остаются под ними.
