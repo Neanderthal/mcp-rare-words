@@ -23,6 +23,8 @@ echo "текст" | .venv/bin/python server.py -       # то же из stdin
 ## Правила
 
 - Архитектура и логика классификации — `.claude/rules/architecture.md`
+- Проектный skill `.claude/skills/rare-words/` — как применять `check_rare_words`
+  к русскому тексту (политика по классам, место в паре humanizer → humanizer-ru).
 
 ## Важное
 
