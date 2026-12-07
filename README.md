@@ -122,6 +122,19 @@ python3 -m venv .venv
 echo "текст" | .venv/bin/python server.py -
 ```
 
+### Отладка через MCP Inspector
+
+Интерактивно подёргать инструмент (посмотреть схемы, вызвать с разными
+аргументами) — через `mcp dev`. Нужен extra `cli` и `npx` (Node) для самого Inspector:
+
+```bash
+.venv/bin/pip install "mcp[cli]"
+.venv/bin/mcp dev server.py
+```
+
+Чтобы запускать сам сервер, extra `cli` не нужен — хватает базового `mcp` из
+`requirements.txt`.
+
 ## Пороги
 
 По умолчанию переопределяются через env:

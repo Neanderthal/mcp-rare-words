@@ -142,8 +142,12 @@ def _is_typo(word: str, neighbor, is_known: bool, lfreq: int) -> bool:
 
 
 @lru_cache(maxsize=20000)
-def analyze_word(token: str):
-    """Разбор одного слова. Возвращает dict или None (слово обычное → не помечаем)."""
+def analyze_word(token: str, rare_ipm: float = RARE_IPM):
+    """Разбор одного слова. Возвращает dict или None (слово обычное → не помечаем).
+
+    `rare_ipm` входит в сигнатуру (и в ключ кэша), чтобы разные пороги кэшировались
+    независимо — без мутации глобала и cache_clear (безопасно при конкурентных вызовах).
+    """
     w = token.lower()
     if len(w) < MIN_LEN:
         return None
@@ -162,7 +166,7 @@ def analyze_word(token: str):
     # (частая форма узкая, лемма — надёжнее; для редких форм наоборот)
     lfreq = max(_LEIPZIG_FREQ.get(w, 0), _LEIPZIG_FREQ.get(lemma, 0))
 
-    if ipm >= RARE_IPM:
+    if ipm >= rare_ipm:
         return None  # не редкое по частотнику — не трогаем (и словарное, и форма-как-лемма)
 
     neighbor = _nearest(w)
@@ -206,10 +210,7 @@ _SEVERITY = {"typo": 0, "invented": 1, "rare-term": 2, "name": 3, "compound": 4}
 
 def check_text(text: str, rare_ipm: float | None = None):
     """Главная функция: текст → отчёт по подозрительным словам (без правок текста)."""
-    global RARE_IPM
-    if rare_ipm is not None:
-        RARE_IPM = float(rare_ipm)
-        analyze_word.cache_clear()
+    threshold = RARE_IPM if rare_ipm is None else float(rare_ipm)
 
     seen: dict[str, dict] = {}
     counts: dict[str, int] = {}
@@ -218,7 +219,7 @@ def check_text(text: str, rare_ipm: float | None = None):
         counts[tok.lower()] = counts.get(tok.lower(), 0) + 1
         if tok.lower() in seen:
             continue
-        r = analyze_word(tok)
+        r = analyze_word(tok, threshold)
         if r:
             seen[tok.lower()] = r
 
@@ -236,7 +237,7 @@ def check_text(text: str, rare_ipm: float | None = None):
     return {
         "flagged_count": len(flagged),
         "by_type": {k: v for k, v in summary.items() if v},
-        "rare_ipm_threshold": RARE_IPM,
+        "rare_ipm_threshold": threshold,
         "flagged": flagged,
         "legend": {
             "typo": "не в словаре, рядом есть частотное слово → см. suggestion; почти наверняка опечатка",
