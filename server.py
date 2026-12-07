@@ -33,9 +33,9 @@ if len(sys.argv) > 1:
     raise SystemExit(_cli())
 
 
-from mcp.server.fastmcp import FastMCP  # noqa: E402
+from mcp.server import MCPServer  # noqa: E402
 
-mcp = FastMCP("rare-words")
+mcp = MCPServer("rare-words")
 
 
 @mcp.tool()
@@ -62,4 +62,4 @@ def check_rare_words(text: str, rare_ipm: float = 0.5) -> dict:
 
 
 if __name__ == "__main__":
-    mcp.run()
+    mcp.run(transport="stdio")
