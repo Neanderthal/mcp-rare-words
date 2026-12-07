@@ -33,13 +33,51 @@ if len(sys.argv) > 1:
     raise SystemExit(_cli())
 
 
+from typing import Annotated, NotRequired, TypedDict  # noqa: E402
+
 from mcp.server import MCPServer  # noqa: E402
+from pydantic import Field  # noqa: E402
 
 mcp = MCPServer("rare-words")
 
 
+class FlaggedWord(TypedDict):
+    """Одно помеченное слово в отчёте check_rare_words."""
+
+    word: str
+    type: str  # typo | invented | rare-term | name | compound
+    lemma: str
+    ipm: float
+    is_known: bool
+    count: int
+    leipzig_freq: NotRequired[int]      # частота в корпусах Leipzig, если встречается
+    suggestion: NotRequired[str]        # замена для typo
+    edit_distance: NotRequired[int]     # расстояние до suggestion
+    near: NotRequired[str]              # ориентир при расстоянии 1 (не уверенная замена)
+
+
+class Report(TypedDict):
+    """Результат check_rare_words. Текст не изменяется — это только отчёт."""
+
+    flagged_count: int
+    by_type: dict[str, int]
+    rare_ipm_threshold: float
+    flagged: list[FlaggedWord]
+    legend: dict[str, str]
+
+
 @mcp.tool()
-def check_rare_words(text: str, rare_ipm: float = 0.5) -> dict:
+def check_rare_words(
+    text: Annotated[str, Field(description="проверяемый русский текст")],
+    rare_ipm: Annotated[
+        float,
+        Field(
+            ge=0,
+            description="порог редкости по НКРЯ (ipm). Ниже — слово считается редким. "
+            "0.5 по умолчанию; поднять (напр. 2.0) — строже, больше пометок.",
+        ),
+    ] = 0.5,
+) -> Report:
     """Проверить русский текст на выдуманные/опечатанные/крайне редкие слова.
 
     Возвращает список помеченных слов с классом (typo | invented | rare-term | name |
@@ -52,11 +90,6 @@ def check_rare_words(text: str, rare_ipm: float = 0.5) -> dict:
     Сигналы: морфословарь pymorphy3, частотник НКРЯ-2011 и корпуса Leipzig
     (web-2019/news-2023/wiki-2021). Частые современные слова не помечаются;
     подтверждённое корпусом неизвестное слово — rare-term, а не invented.
-
-    Args:
-        text: проверяемый русский текст.
-        rare_ipm: порог редкости по НКРЯ (ipm). Ниже — слово считается редким.
-                  0.5 по умолчанию; поднять (напр. 2.0) — строже, больше пометок.
     """
     return check_text(text, rare_ipm=rare_ipm)
 
